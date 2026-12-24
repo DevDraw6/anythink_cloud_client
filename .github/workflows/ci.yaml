@@ -8,9 +8,12 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
-        with: {channel: stable}
+        with:
+          channel: stable
+          # The version the example was tested with on a device.
+          flutter-version: 3.38.5
       - run: dart pub get
       - run: dart format --output=none --set-exit-if-changed .
       - run: dart analyze --fatal-infos

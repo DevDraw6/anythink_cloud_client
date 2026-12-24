@@ -9,6 +9,7 @@ A Dart and Flutter client for the [Anythink](https://anythink.cloud) backend.
 ```dart
 final anythink = AnythinkClient(
   projectId: 12345678, // the number after /org/ in the dashboard address
+  apiUrl: 'https://api.uk01-lon.anythink.cloud', // see "API address"
   sessionStore: const SecureSessionStore(), // see "Storing the session"
 );
 await anythink.restoreSession();
@@ -22,6 +23,33 @@ final page = await orders.list(
   descending: true,
 );
 ```
+
+## API address
+
+Each Anythink project is served from its region, and the client needs that
+region's address. If your dashboard address is
+`https://uk01-lon.anythink.cloud/org/12345678/...`, the API address is
+`https://api.uk01-lon.anythink.cloud`.
+
+`apiUrl` defaults to `https://api.my.anythink.cloud`. In our testing, a new
+project in London answered that address with `403 Organisation not active`
+while its regional address worked, so set `apiUrl` explicitly.
+
+## Tested against a live project
+
+Besides the unit tests, the package and the example app were run against a real
+Anythink project (London region) in December 2026:
+
+- `tool/live_check.dart`, signed in as an app user with a least-privilege role:
+  sign-in, refresh, records, filters, plans and entitlement worked; editing,
+  deleting, admin endpoints and uploads were refused as configured; a reused
+  refresh token was rejected; a duplicate ledger entry was rejected.
+- The example app on a physical iPhone with an App Store **sandbox** account:
+  purchase, Anythink verification and plan matching, entitlement, the monthly
+  coin reward, automatic renewals (one subscription record, no duplicates),
+  expiry, and restore after expiry (same subscription, no access, no extra coins).
+
+Not tested: cancelling before expiry, and production purchases.
 
 ## What it covers
 
@@ -162,13 +190,26 @@ anythink fields add coin_entries balance_after --type integer --required
 anythink fields add coin_entries reason --type varchar --required
 ```
 
-Then give your default role read and create on `coin_entries`, and nothing
-else, so saved entries can't be edited or deleted. Add
-`anythink_subscription_plans:read`, and run:
+In the dashboard, mark every `coin_entries` field **immutable**. Then create a
+role for app users with read and create on `coin_entries`, read on
+`anythink_subscription_plans`, and nothing else, so saved entries can't be
+edited or deleted. (Anythink's built-in Standard User role is meant for your
+team, not for app users.) Run:
 
 ```bash
-flutter run --dart-define=ANYTHINK_PROJECT_ID=12345678
+flutter run \
+  --dart-define=ANYTHINK_PROJECT_ID=12345678 \
+  --dart-define=ANYTHINK_API_URL=https://api.uk01-lon.anythink.cloud
 ```
+
+Add `--dart-define=ANYTHINK_LOG=true` to print every request and response, with
+tokens, passwords and signed transactions removed.
+
+For the subscription, create an auto-renewable product in App Store Connect, add
+its product ID to an AnythinkPay plan, and enter the App Store In-App Purchase
+key under **Settings → Payments → Apple**. The app reads the product ID from the
+plan, so nothing is hard-coded. Its **Restore purchases** button re-verifies past
+purchases.
 
 ## Development
 
@@ -177,4 +218,16 @@ dart test
 ```
 
 The tests use a fake server that follows the documented token rules.
-`tool/live_check.dart` runs the same features against a real project.
+`tool/live_check.dart` runs the same features against a real project and writes
+`live_check_report.md` with every request and response, secrets removed:
+
+```bash
+export ANYTHINK_PROJECT_ID=12345678
+export ANYTHINK_API_URL=https://api.uk01-lon.anythink.cloud
+export ANYTHINK_EMAIL=player@example.com
+read -rs ANYTHINK_PASSWORD; export ANYTHINK_PASSWORD   # typed, not shown
+dart run tool/live_check.dart
+```
+
+Use a test app user, not an admin account. CI runs on Flutter 3.38.5, the version
+the example was tested with on a device.
