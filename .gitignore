@@ -1,0 +1,9 @@
+.dart_tool/
+build/
+pubspec.lock
+.idea/
+*.iml
+.DS_Store
+.env
+live_check_report.md
+*.whl

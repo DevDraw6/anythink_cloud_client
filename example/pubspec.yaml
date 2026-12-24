@@ -1,0 +1,24 @@
+name: anythink_coin_shop
+description: A game coin shop built on anythink_cloud_client.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  anythink_cloud_client:
+    path: ../
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ">=9.2.4 <12.0.0"
+  http: ^1.5.0
+  in_app_purchase: ^3.2.3
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
